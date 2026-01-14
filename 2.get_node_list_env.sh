@@ -6,6 +6,8 @@ NODES=($(scontrol show hostnames "$SLURM_JOB_NODELIST"))
 # 设置预填充节点
 export PREFILL_NODE_LIST="${NODES[0]},${NODES[1]}"
 export PREFILL_HEAD_NODE="${NODES[0]}"
+export PREFILL_HEAD_NODE_IP=$(nslookup ${PREFILL_HEAD_NODE} | grep 'Address:' | awk 'NR>1 {print $2}')
+
 
 # 设置解码节点
 DECODE_NODES=("${NODES[@]:2}")
@@ -15,6 +17,7 @@ export DECODE_HEAD_NODE="${NODES[2]}"
 
 export NODE_LIST=$PREFILL_NODE_LIST
 export HEAD_NODE=$PREFILL_HEAD_NODE
+export DECODE_HEAD_NODE_IP=$(nslookup ${DECODE_HEAD_NODE} | grep 'Address:' | awk 'NR>1 {print $2}')
 
 # 打印环境变量
 echo "PREFILL_NODE_LIST=$PREFILL_NODE_LIST"
@@ -23,7 +26,8 @@ echo "DECODE_NODE_LIST=$DECODE_NODE_LIST"
 echo "DECODE_HEAD_NODE=$DECODE_HEAD_NODE"
 echo "NODE_LIST=$NODE_LIST"
 echo "HEAD_NODE=$HEAD_NODE"
-
+echo "PREFILL_HEAD_NODE_IP=$PREFILL_HEAD_NODE_IP"
+echo "DECODE_HEAD_NODE_IP=$DECODE_HEAD_NODE_IP"
 # 检查 NODE_LIST 是否为空
 if [ -z "$NODE_LIST" ]; then
     echo "错误: NODE_LIST 为空，无法继续执行"
@@ -38,4 +42,6 @@ export DECODE_NODE_LIST="${DECODE_NODE_LIST}"
 export DECODE_HEAD_NODE="${DECODE_HEAD_NODE}"
 export NODE_LIST="${NODE_LIST}"
 export HEAD_NODE="${HEAD_NODE}"
+export PREFILL_HEAD_NODE_IP="${PREFILL_HEAD_NODE_IP}"
+export DECODE_HEAD_NODE_IP="${DECODE_HEAD_NODE_IP}"
 EOF

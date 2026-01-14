@@ -2,6 +2,7 @@
 
 echo "start benchmark in docker"
 export ROUTER_NODE=$PREFILL_HEAD_NODE
+export ROUTER_NODE_IP=$PREFILL_HEAD_NODE_IP
 echo "make sure you have launched router on the ROUTER_NODE($ROUTER_NODE)"
 
 # 定义数据集路径
@@ -20,12 +21,14 @@ echo "Using existing dataset file at $DATASET_FILE"
 fi
 
 python3 -m sglang.bench_one_batch_server  \
---dataset-path "$DATASET_FILE" \
---model-path nvidia/DeepSeek-R1-0528-FP4 \
---base-url http://$ROUTER_NODE:7000  \
---batch-size 135168  \
---input-len 1000 \
---output-len 1000 \
---skip-warmup
+	--dataset-path "$DATASET_FILE" \
+	--model-path /lustre/models/deepseek-r1-0528-fp4-v2 \
+	--base-url http://$ROUTER_NODE_IP:7000  \
+	--batch-size 1024 \
+	--input-len 1000 \
+	--output-len 1000 \
+	--tokenizer-path /lustre/models/deepseek-r1-0528-fp4-v2 \
+	--skip-warmup
 
 # --batch-size 73728   \ # 270336, 135168, 36864, 73728, 147456, 294912
+# --model-path /lustre/models/deepseek-r1-0528-fp4-v2 \

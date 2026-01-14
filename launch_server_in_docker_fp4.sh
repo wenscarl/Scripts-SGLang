@@ -2,10 +2,12 @@
 export NODE_RANK=$SLURM_NODEID
 export PYTHONUNBUFFERED=1
 
-export WORKSPACE=$(realpath "$PWD")
+# export WORKSPACE=$(realpath "$PWD")
+export WORKSPACE="/lustre/users/slurm-shared/shuw/temp/Scripts-SGLang"
 
 # set huggingface home directory
 export HF_HOME=${WORKSPACE}/../../hf_cache
+export model=/lustre/models/deepseek-r1-0528-fp4-v2
 
 # force mooncake to use MNNVL
 export MC_FORCE_MNNVL=True
@@ -26,7 +28,10 @@ export NCCL_CUMEM_ENABLE=1
 export SGLANG_USE_MESSAGE_QUEUE_BROADCASTER=0
 export SGL_DISABLE_TP_MEMORY_INBALANCE_CHECK=1
 export PYTHONUNBUFFERED=1
-export FLASHINFER_AUTOTUNER_LOAD_FROM_FILE=1
+# export FLASHINFER_AUTOTUNER_LOAD_FROM_FILE=1
+export SGLANG_LOG_FORWARD_ITERS=1
+# PREFILL_HEAD_NODE_IP=$(nslookup ${PREFILL_HEAD_NODE} | grep 'Address:' | awk 'NR>1 {print $2}')
+# DECODE_HEAD_NODE_IP=$(nslookup ${DECODE_HEAD_NODE} | grep 'Address:' | awk 'NR>1 {print $2}')
 
 
 if [[ "$1" == "prefill" ]]; then
@@ -43,6 +48,7 @@ if [[ "$1" == "prefill" ]]; then
     mkdir -p ${SGLANG_EXPERT_DISTRIBUTION_RECORDER_DIR}
     export SGL_DG_CACHE_DIR=${WORKSPACE}/../prefill_deepgemm_cache
     mkdir -p ${SGL_DG_CACHE_DIR}
+    pip install flashinfer-jit-cache==0.5.0 --index-url https://flashinfer.ai/whl/cu129/
 
     python3 -m sglang.launch_server \
         --disaggregation-mode prefill \
@@ -56,7 +62,7 @@ if [[ "$1" == "prefill" ]]; then
         --disable-chunked-prefix-cache \
         --attention-backend trtllm_mla \
         --kv-cache-dtype fp8_e4m3 \
-        --dist-init-addr $PREFILL_HEAD_NODE:5757 \
+        --dist-init-addr $PREFILL_HEAD_NODE_IP:6757 \
         --nnodes 2 \
         --node-rank $NODE_RANK \
         --enable-single-batch-overlap \
@@ -68,7 +74,8 @@ if [[ "$1" == "prefill" ]]; then
         --enable-dp-lm-head \
         --chunked-prefill-size 65536 \
         --eplb-algorithm deepseek \
-        --model-path nvidia/DeepSeek-R1-0528-FP4 \
+        --model-path /lustre/models/deepseek-r1-0528-fp4-v2 \
+        --tokenizer-path /lustre/models/deepseek-r1-0528-fp4-v2 \
         --trust-remote-code \
         --disable-cuda-graph \
         --port 30000 \
@@ -80,7 +87,7 @@ if [[ "$1" == "prefill" ]]; then
         --moe-runner-backend flashinfer_cutlass \
         --disaggregation-bootstrap-port 8991 2>&1 | \
         tee ${WORKSPACE}/../logs/launch_server_prefill_node_rank_${NODE_RANK}.log 
-
+#   --moe-runner-backend flashinfer_cutlass \
 
 elif [[ "$1" == "decode" ]]; then
     echo "start decode server in docker"
@@ -102,6 +109,7 @@ elif [[ "$1" == "decode" ]]; then
     mkdir -p ${SGLANG_EXPERT_DISTRIBUTION_RECORDER_DIR}
     export SGL_DG_CACHE_DIR=${WORKSPACE}/../decode_deepgemm_cache
     mkdir -p ${SGL_DG_CACHE_DIR}
+ #   pip install flashinfer-jit-cache==0.5.0 --index-url https://flashinfer.ai/whl/cu129/
 
     # If you want to use nsys to profile the server, please uncomment the following nsys command:
     #/usr/local/bin/nsys launch --cuda-graph-trace=node --trace cuda,nvtx,mpi \
@@ -117,12 +125,12 @@ elif [[ "$1" == "decode" ]]; then
         --disable-chunked-prefix-cache \
         --attention-backend trtllm_mla \
         --kv-cache-dtype fp8_e4m3 \
-        --dist-init-addr $DECODE_HEAD_NODE:5757 \
+        --dist-init-addr $DECODE_HEAD_NODE_IP:6757 \
         --nnodes 12 \
         --node-rank $NODE_RANK \
-        --init-expert-location ${SGLANG_EXPERT_DISTRIBUTION_RECORDER_DIR}/expert_distribution_recorder_1763799607.7804518.pt \
+        `#--init-expert-location ${SGLANG_EXPERT_DISTRIBUTION_RECORDER_DIR}/expert_distribution_recorder_1763799607.7804518.pt` \
         --enable-single-batch-overlap \
-        --model-path nvidia/DeepSeek-R1-0528-FP4 \
+        --model-path /lustre/models/deepseek-r1-0528-fp4-v2 \
         --trust-remote-code \
         --tp-size 48 \
         --dp-size 48 \
